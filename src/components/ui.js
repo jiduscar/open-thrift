@@ -1,5 +1,6 @@
 import React from 'react'
-import { ActivityIndicator, Image, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
+import { ActivityIndicator, Image, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native'
+import { Text, TextInput } from './T'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { ChevronLeft } from 'lucide-react-native'
 import { c, radius, shadow } from '../theme'
@@ -138,8 +139,8 @@ export const s = StyleSheet.create({
   btnTxt: { fontSize: 16, fontWeight: '700' },
   label: { fontSize: 13, fontWeight: '600', color: c.navy700, marginBottom: 6 },
   input: { backgroundColor: '#fff', borderWidth: 1, borderColor: c.navy200, borderRadius: radius.md, paddingHorizontal: 14, paddingVertical: Platform.OS === 'ios' ? 14 : 10, fontSize: 16, color: c.navy900 },
-  chip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, paddingVertical: 8, borderRadius: radius.full, backgroundColor: '#fff', borderWidth: 1, borderColor: c.navy200 },
-  chipOn: { backgroundColor: c.gold200, borderColor: c.gold300 },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, paddingVertical: 8, borderRadius: radius.full, backgroundColor: '#fff', borderWidth: 1, borderColor: c.navy100 },
+  chipOn: { backgroundColor: c.navy200, borderColor: c.navy200 },
   chipTxt: { color: c.navy600, fontSize: 14, fontWeight: '500' },
   card: { backgroundColor: '#fff', borderRadius: radius.lg, ...shadow, shadowOpacity: 0.06, elevation: 1 },
   emptyIcon: { width: 64, height: 64, borderRadius: 32, backgroundColor: c.navy50, alignItems: 'center', justifyContent: 'center', marginBottom: 14 },

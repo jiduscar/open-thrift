@@ -61,3 +61,7 @@ const LEGACY = { 'New with tags': 'Like new', Good: 'Used', Fair: 'Used' }
 export const normCondition = (c) => LEGACY[c] || c || ''
 export const isAsIs = (c) => c === 'Faulty' || c === 'For parts'
 export const DELIVERY = ['Seller pays delivery', 'Buyer pays delivery', 'Pickup only']
+
+import { SITE } from '../config'
+/** Photo URLs are normally absolute; relative ones are resolved against the website. */
+export const imgUri = (u) => (!u ? null : /^(https?:|file:|content:|data:)/.test(u) ? u : SITE + (u.startsWith('/') ? '' : '/') + u)

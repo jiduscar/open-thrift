@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react'
-import { FlatList, Image, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { FlatList, Image, Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native'
+import { Text } from '../components/T'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { collection, deleteDoc, doc, limit, orderBy, query, serverTimestamp, updateDoc, where } from 'firebase/firestore'
 import { Coins, Eye, EyeOff, Heart, HeartOff, MessageCircle, PackageOpen, Pencil, Phone, Plus, Trash2, Unlock } from 'lucide-react-native'
@@ -113,7 +114,7 @@ export function MyItems({ navigation }) {
               </View>
             </Pressable>
             <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
-              <Btn small variant="ghost" title="Edit" icon={<Pencil size={14} color={c.navy800} />} onPress={() => navigation.navigate('Sell', { id: p.id })} style={{ flex: 1 }} />
+              <Btn small variant="ghost" title="Edit" icon={<Pencil size={14} color={c.navy800} />} onPress={() => navigation.navigate('EditItem', { id: p.id })} style={{ flex: 1 }} />
               <Btn small variant="ghost" title={p.status === 'online' ? 'Take offline' : 'Go online'} icon={p.status === 'online' ? <EyeOff size={14} color={c.navy800} /> : <Eye size={14} color={c.navy800} />} onPress={() => toggle(p)} style={{ flex: 1 }} />
               <Btn small variant="ghost" title="" icon={<Trash2 size={15} color={c.royal700} />} onPress={() => setConfirm(p)} style={{ paddingHorizontal: 12 }} />
             </View>
@@ -126,7 +127,7 @@ export function MyItems({ navigation }) {
 }
 
 const TABS = [['all', 'All'], ['purchase', 'Purchases'], ['unlock', 'Unlocks'], ['unlock_received', 'Received'], ['contacts', 'Contacts']]
-export function Transactions({ navigation }) {
+export function Transactions({ navigation, route }) {
   const { user, profile } = useAuth()
   const [tab, setTab] = useState('all')
   const txQ = useMemo(() => query(collection(db, 'transactions'), where('uid', '==', user.uid), orderBy('createdAt', 'desc'), limit(200)), [user.uid])
@@ -138,7 +139,7 @@ export function Transactions({ navigation }) {
   const label = (t) => (t.type === 'purchase' ? `Bought ${t.tokens} tokens` : t.type === 'unlock' ? `Unlocked: ${t.productTitle}` : t.type === 'unlock_received' ? `${t.buyerName || 'A buyer'} unlocked: ${t.productTitle}` : t.note || 'Adjustment')
   return (
     <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: c.cream }}>
-      <Header title="Transactions" sub="Token purchases and contact unlocks" onBack={() => navigation.goBack()} />
+      <Header title="Transactions" sub="Token purchases and contact unlocks" onBack={route?.params?.tab ? undefined : () => navigation.goBack()} />
       <View style={{ flexDirection: 'row', gap: 10, paddingHorizontal: 16, marginBottom: 10 }}>
         {[['Balance', profile?.tokens ?? 0], ['Unlocked', unlocks.length], ['Spent', naira(spent)]].map(([k, v]) => <Card key={k} style={{ flex: 1, padding: 12 }}><Text style={{ fontSize: 12, color: c.navy400 }}>{k}</Text><Text style={{ fontSize: 20, fontWeight: '800', color: c.navy900 }}>{v}</Text></Card>)}
       </View>

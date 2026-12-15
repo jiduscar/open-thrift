@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react'
-import { FlatList, Pressable, ScrollView, Text, TextInput, View } from 'react-native'
+import { FlatList, Pressable, ScrollView, View } from 'react-native'
+import { Text, TextInput } from '../components/T'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { collection, deleteDoc, doc, getCountFromServer, getDocs, limit, orderBy, query, serverTimestamp, updateDoc, where } from 'firebase/firestore'
 import { BarChart3, Ban, Megaphone, MessageSquare, Package, Search, Users } from 'lucide-react-native'

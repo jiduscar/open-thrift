@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Animated, FlatList, PanResponder, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native'
+import { Animated, FlatList, PanResponder, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native'
+import { Text, TextInput } from '../components/T'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useNavigation } from '@react-navigation/native'
 import { collection, deleteDoc, doc, limit, orderBy, query, serverTimestamp, setDoc, where } from 'firebase/firestore'
@@ -65,7 +66,7 @@ export default function Explore() {
   const { categories } = useSettings()
   const { ids: favIds, add: addFav, remove: removeFav, toggle } = useFavorites()
   const { width } = useWindowDimensions()
-  const [view, setView] = useState('swipe')
+  const view = 'swipe'
   const [q, setQ] = useState('')
   const [cat, setCat] = useState('')
   const [cond, setCond] = useState('')
@@ -132,13 +133,7 @@ export default function Explore() {
     <View>
       <View style={s.top}>
         <View style={{ flex: 1 }}>
-          <Text style={s.hi}>{user ? `Hi ${first || 'there'}` : 'Welcome to Open Thrift'}</Text>
-          <Text style={s.h1} numberOfLines={1}>Discover pre-loved finds</Text>
-        </View>
-        <View style={s.toggle}>
-          {[['swipe', Layers], ['grid', LayoutGrid]].map(([v, Icon]) => (
-            <Pressable key={v} onPress={() => setView(v)} style={[s.tg, view === v && { backgroundColor: c.navy100 }]}><Icon size={18} color={view === v ? c.navy900 : c.navy500} /></Pressable>
-          ))}
+          <Text style={s.h1}>Discover pre-loved finds</Text>
         </View>
       </View>
       {view === 'grid' ? (
@@ -146,7 +141,7 @@ export default function Explore() {
       ) : null}
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.chips}>
         <Chip label={near ? (radius ? `Within ${radius} km` : 'Nearest first') : 'Near me'} active={!!near} icon={<Crosshair size={15} color={c.royal700} />} onPress={near ? () => setLocOpen(true) : goNear} />
-        {['', ...categories].map((k) => <Chip key={k || 'all'} label={k || 'All'} active={cat === k} onPress={() => setCat(k)} />)}
+        {view === 'swipe' ? <Pressable onPress={resetDeck} style={s.resetBtn} accessibilityLabel="Reset deck"><RotateCcw size={18} color={c.navy900} /></Pressable> : null}
       </ScrollView>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={[s.chips, { paddingTop: 0 }]}>
         {['', ...CONDITIONS].map((k) => <Chip key={k || 'any'} label={k || 'Any condition'} active={cond === k} onPress={() => setCond(k)} />)}
@@ -155,7 +150,7 @@ export default function Explore() {
   )
 
   return (
-    <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: c.cream }}>
+    <View style={{ flex: 1, backgroundColor: c.cream }}>
       {view === 'grid' ? (
         loading ? <><View>{Header}</View><Loader /></> : (
           <FlatList
@@ -184,10 +179,9 @@ export default function Explore() {
               <View style={s.actions}>
                 <Pressable onPress={undo} disabled={!history.length} style={[s.act, { opacity: history.length ? 1 : 0.4 }]}><Undo2 size={22} color={c.gold500} /></Pressable>
                 <Pressable onPress={() => deck[0] && onSwipe('left')} style={[s.act, s.actBig]}><X size={30} color={c.royal700} /></Pressable>
-                <Pressable onPress={() => deck[0] && onSwipe('right')} style={[s.act, s.actBig]}><Heart size={28} color="#059669" /></Pressable>
-                <Pressable onPress={resetDeck} style={s.act}><RotateCcw size={20} color={c.navy500} /></Pressable>
+                <Pressable onPress={() => deck[0] && onSwipe('right')} style={[s.act, s.actBig, { backgroundColor: c.gold400 }]}><Heart size={28} color={c.royal800 || c.royal700} fill={c.royal700} /></Pressable>
               </View>
-              <Text style={s.hint}>Swipe right to save · left to pass · tap for details</Text>
+              
             </View>
           )}
         </View>
@@ -199,18 +193,19 @@ export default function Explore() {
         </View>
         <Pressable onPress={() => { setNear(null); setLocOpen(false) }} style={{ paddingVertical: 12 }}><Text style={{ color: c.royal700, fontWeight: '700', textAlign: 'center' }}>Turn off Near me</Text></Pressable>
       </Sheet>
-    </SafeAreaView>
+    </View>
   )
 }
 
 const s = StyleSheet.create({
   top: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingTop: 8, paddingBottom: 6 },
-  hi: { fontSize: 17, fontWeight: '800', color: c.navy400 },
-  h1: { fontSize: 24, fontWeight: '800', color: c.navy900 },
+  hi0: { fontSize: 17, fontWeight: '800', color: c.navy400 },
+  h1: { fontSize: 24, fontWeight: '700', color: c.navy900, letterSpacing: -0.4 },
   toggle: { flexDirection: 'row', backgroundColor: '#fff', borderRadius: 999, padding: 3, borderWidth: 1, borderColor: c.navy100 },
   tg: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999 },
   search: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#fff', borderRadius: 16, marginHorizontal: 16, marginVertical: 6, paddingHorizontal: 14, borderWidth: 1, borderColor: c.navy100 },
-  chips: { paddingHorizontal: 16, paddingVertical: 8, gap: 8 },
+  resetBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: c.gold200, alignItems: 'center', justifyContent: 'center', elevation: 3 },
+  chips: { paddingHorizontal: 16, paddingVertical: 8, gap: 8, alignItems: 'center' },
   stamp: { position: 'absolute', top: 40, borderWidth: 4, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 4, backgroundColor: 'rgba(0,0,0,0.35)' },
   stampTxt: { fontSize: 28, fontWeight: '900', letterSpacing: 2 },
   actions: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 18, paddingVertical: 12 },

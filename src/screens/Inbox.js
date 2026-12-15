@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
-import { FlatList, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
+import { FlatList, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native'
+import { Text, TextInput } from '../components/T'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { launchImageLibrary } from 'react-native-image-picker'
 import { doc, updateDoc, writeBatch } from 'firebase/firestore'
@@ -55,7 +56,7 @@ export default function Inbox({ navigation }) {
 
   return (
     <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: c.cream }}>
-      <Header title="Messages" right={tab === 'alerts' && alertsUnread.length ? <Pressable onPress={markAll}><Text style={{ color: c.royal700, fontWeight: '700' }}>Mark all read</Text></Pressable> : null} />
+      <Header title="Notifications" onBack={() => navigation.goBack()} right={tab === 'alerts' && alertsUnread.length ? <Pressable onPress={markAll}><Text style={{ color: c.royal700, fontWeight: '700' }}>Mark all read</Text></Pressable> : null} />
       <View style={s.seg}>
         {[['alerts', 'Notifications', Bell, alertsUnread.length], ['inbox', 'Inbox', InboxIcon, inboxUnread]].map(([k, l, Icon, n]) => (
           <Pressable key={k} onPress={() => setTab(k)} style={[s.segBtn, tab === k && { backgroundColor: c.royal600 }]}>

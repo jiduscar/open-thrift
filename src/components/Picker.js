@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react'
-import { FlatList, Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
+import { FlatList, Modal, Pressable, StyleSheet, View } from 'react-native'
+import { Text, TextInput } from './T'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { Check, ChevronDown, X } from 'lucide-react-native'
 import { c, radius } from '../theme'

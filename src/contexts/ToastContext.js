@@ -1,5 +1,6 @@
 import React, { createContext, useCallback, useContext, useRef, useState } from 'react'
-import { Animated, Pressable, StyleSheet, Text } from 'react-native'
+import { Animated, Pressable, StyleSheet } from 'react-native'
+import { Text } from '../components/T'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { c, radius } from '../theme'
 

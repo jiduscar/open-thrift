@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react'
-import { FlatList, Image, Linking, useWindowDimensions, Platform, Pressable, ScrollView, Share, Switch, Text, View } from 'react-native'
+import { FlatList, Image, Linking, useWindowDimensions, Platform, Pressable, ScrollView, Share, Switch, View } from 'react-native'
+import { Text } from '../components/T'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { launchImageLibrary } from 'react-native-image-picker'
 import { collection, doc, query, serverTimestamp, setDoc, updateDoc, where } from 'firebase/firestore'

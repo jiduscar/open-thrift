@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
-import { Alert, FlatList, Image, Linking, Pressable, ScrollView, Share, StyleSheet, Text, View, useWindowDimensions } from 'react-native'
+import { Alert, FlatList, Image, Linking, Pressable, ScrollView, Share, StyleSheet, View, useWindowDimensions } from 'react-native'
+import { Text } from '../components/T'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { doc, onSnapshot } from 'firebase/firestore'
 import { Coins, Heart, Lock, Mail, MapPin, MessageCircle, Pencil, Phone, Share2, Truck, User } from 'lucide-react-native'
@@ -106,7 +107,7 @@ export default function Item({ route, navigation }) {
           </Pressable>
 
           {owner ? (
-            <Btn title="Edit this item" icon={<Pencil size={18} color="#fff" />} onPress={() => navigation.navigate('Sell', { id })} />
+            <Btn title="Edit this item" icon={<Pencil size={18} color="#fff" />} onPress={() => navigation.navigate('EditItem', { id })} />
           ) : !user ? (
             <View style={s.box}>
               <Text style={{ fontWeight: '800', color: c.navy900 }}>Log in to contact the seller</Text>

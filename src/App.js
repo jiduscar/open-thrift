@@ -1,14 +1,14 @@
 import React, { useState } from 'react'
-import { StatusBar, Text, View } from 'react-native'
+import { StatusBar, View } from 'react-native'
+import { Text } from './components/T'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { NavigationContainer, DefaultTheme } from '@react-navigation/native'
 import { createNativeStackNavigator } from '@react-navigation/native-stack'
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs'
-import { Compass, Heart, Inbox as InboxIcon, PlusCircle, User } from 'lucide-react-native'
+import { AppHeader, TabBar } from './components/Shell'
 import { ToastProvider } from './contexts/ToastContext'
 import { AuthProvider, useAuth } from './contexts/AuthContext'
 import { SettingsProvider } from './contexts/SettingsContext'
-import { useInbox } from './hooks/useInbox'
 import { Loader } from './components/ui'
 import Intro from './screens/Intro'
 import Explore from './screens/Explore'
@@ -31,19 +31,20 @@ function Gate({ name, children, navigation }) {
   return user ? children : <Loader />
 }
 const gated = (Comp) => (props) => <Gate navigation={props.navigation}><Comp {...props} /></Gate>
-const FavG = gated(Favorites), SellG = gated(Sell), InboxG = gated(InboxScreen), ProfileG = gated(Profile)
+const FavG = gated(Favorites), SellG = gated(Sell), TxG = gated(Transactions), ProfileG = gated(Profile)
 
 function Tabs() {
-  const { unread } = useInbox()
-  const icon = (Icon) => ({ color, size }) => <Icon size={size} color={color} />
   return (
-    <Tab.Navigator screenOptions={{ headerShown: false, tabBarActiveTintColor: c.royal600, tabBarInactiveTintColor: c.navy400, tabBarLabelStyle: { fontSize: 11, fontWeight: '600' }, tabBarStyle: { height: 62, paddingBottom: 8, paddingTop: 6 } }}>
-      <Tab.Screen name="Explore" component={Explore} options={{ tabBarIcon: icon(Compass) }} />
-      <Tab.Screen name="Favorites" component={FavG} options={{ tabBarIcon: icon(Heart) }} />
-      <Tab.Screen name="Sell" component={SellG} options={{ tabBarIcon: icon(PlusCircle) }} />
-      <Tab.Screen name="Inbox" component={InboxG} options={{ tabBarIcon: icon(InboxIcon), tabBarBadge: unread || undefined }} />
-      <Tab.Screen name="Profile" component={ProfileG} options={{ tabBarIcon: icon(User) }} />
-    </Tab.Navigator>
+    <View style={{ flex: 1, backgroundColor: c.cream }}>
+      <AppHeader />
+      <Tab.Navigator tabBar={(p) => <TabBar {...p} />} screenOptions={{ headerShown: false }} sceneContainerStyle={{ backgroundColor: c.cream }}>
+        <Tab.Screen name="Explore" component={Explore} />
+        <Tab.Screen name="Favorites" component={FavG} />
+        <Tab.Screen name="Sell" component={SellG} />
+        <Tab.Screen name="Transactions" component={TxG} initialParams={{ tab: true }} />
+        <Tab.Screen name="Profile" component={ProfileG} />
+      </Tab.Navigator>
+    </View>
   )
 }
 
@@ -64,9 +65,9 @@ function Root() {
             <Stack.Screen name="Login" component={Login} options={{ presentation: 'modal' }} />
             <Stack.Screen name="Register" component={Register} />
             <Stack.Screen name="Forgot" component={Forgot} />
-            <Stack.Screen name="Sell" component={wrap(Sell)} />
+            <Stack.Screen name="EditItem" component={wrap(Sell)} />
+            <Stack.Screen name="Inbox" component={wrap(InboxScreen)} />
             <Stack.Screen name="MyItems" component={wrap(MyItems)} />
-            <Stack.Screen name="Transactions" component={wrap(Transactions)} />
             <Stack.Screen name="Tokens" component={wrap(Tokens)} />
             <Stack.Screen name="Help" component={Help} />
             <Stack.Screen name="Thread" component={wrap(Thread)} />
