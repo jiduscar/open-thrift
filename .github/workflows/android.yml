@@ -5,6 +5,9 @@ on:
     branches: [main]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   apk:
     runs-on: ubuntu-latest
@@ -47,3 +50,11 @@ jobs:
         with:
           name: open-thrift-apk
           path: android/app/build/outputs/apk/release/app-release.apk
+
+      - name: Publish APK as a GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp android/app/build/outputs/apk/release/app-release.apk Open-Thrift.apk
+          gh release delete latest --yes --cleanup-tag || true
+          gh release create latest Open-Thrift.apk --title "Open Thrift (latest build)" --notes "Latest Android build from the main branch." --target "$GITHUB_SHA"
