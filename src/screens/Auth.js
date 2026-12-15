@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react'
-import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native'
+import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native'
 import { Text } from '../components/T'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { createUserWithEmailAndPassword, sendEmailVerification, sendPasswordResetEmail, signInWithEmailAndPassword, updateProfile } from 'firebase/auth'
@@ -8,23 +8,24 @@ import { Fingerprint, LogIn, UserPlus, X } from 'lucide-react-native'
 import { auth, db } from '../firebase'
 import { errMsg } from '../lib/api'
 import { blockPhone } from '../lib/guard'
-import { biometricAvailable, hasSavedLogin, readLogin } from '../lib/biometric'
+import { biometricAvailable, hasSavedLogin, readLogin, saveLogin } from '../lib/biometric'
 import { useToast } from '../contexts/ToastContext'
 import { Btn, Field } from '../components/ui'
+import Logo from '../components/Logo'
 import { c } from '../theme'
 
 function Shell({ title, subtitle, children, nav }) {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: c.cream }}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
-        <ScrollView contentContainerStyle={{ padding: 22 }} keyboardShouldPersistTaps="handled">
-          <Pressable onPress={() => (nav.canGoBack() ? nav.goBack() : nav.navigate('Main'))} hitSlop={12} style={s.close}><X size={20} color={c.navy700} /></Pressable>
-          <View style={{ alignItems: 'center', marginTop: 8, marginBottom: 22 }}>
-            <Image source={require('../../assets/logo.png')} style={{ width: 64, height: 64, borderRadius: 18 }} />
-            <Text style={s.title}>{title}</Text>
-            <Text style={s.sub}>{subtitle}</Text>
+        <ScrollView contentContainerStyle={{ padding: 24, paddingBottom: 48 }} keyboardShouldPersistTaps="handled">
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 28 }}>
+            <Logo />
+            <Pressable onPress={() => (nav.canGoBack() ? nav.goBack() : nav.navigate('Tabs'))} hitSlop={12} style={s.close}><X size={20} color={c.navy700} /></Pressable>
           </View>
-          {children}
+          <Text style={s.title}>{title}</Text>
+          {subtitle ? <Text style={s.sub}>{subtitle}</Text> : null}
+          <View style={{ marginTop: 28 }}>{children}</View>
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -43,6 +44,9 @@ export function Login({ navigation }) {
     setBusy('pw')
     try {
       await signInWithEmailAndPassword(auth, e.trim(), p)
+      if (e === email && (await biometricAvailable()) && !(await hasSavedLogin())) {
+        Alert.alert('Use fingerprint next time?', 'Log in faster with your fingerprint, face or screen lock.', [{ text: 'Not now', style: 'cancel' }, { text: 'Turn on', onPress: () => saveLogin(e.trim(), p).catch(() => {}) }])
+      }
     } catch (err) {
       toast(errMsg(err), 'error')
       setBusy('')
@@ -61,7 +65,7 @@ export function Login({ navigation }) {
       <Field label="Password" value={password} onChangeText={setPassword} secureTextEntry autoComplete="password" placeholder="••••••••" />
       <Pressable onPress={() => navigation.navigate('Forgot')} style={{ alignSelf: 'flex-end', marginBottom: 16 }}><Text style={s.link}>Forgot password?</Text></Pressable>
       <Btn title="Log in" icon={<LogIn size={18} color="#fff" />} onPress={() => login()} loading={busy === 'pw'} disabled={!email || !password} />
-      <Pressable onPress={() => navigation.replace('Register')} style={{ marginTop: 20, alignItems: 'center' }}><Text style={s.sub}>New here? <Text style={s.link}>Create an account</Text></Text></Pressable>
+      <Pressable onPress={() => navigation.replace('Register')} style={{ marginTop: 20, alignItems: 'center' }}><Text style={{ color: c.navy500, fontSize: 15 }}>New here? <Text style={s.link}>Create an account</Text></Text></Pressable>
     </Shell>
   )
 }
@@ -94,7 +98,7 @@ export function Register({ navigation }) {
       <Field label="Phone (shown to buyers who unlock)" value={f.phone} onChangeText={set('phone')} keyboardType="phone-pad" placeholder="0803 000 0000" />
       <Field label="Password" value={f.password} onChangeText={set('password')} secureTextEntry placeholder="At least 6 characters" />
       <Btn title="Create account" icon={<UserPlus size={18} color="#fff" />} onPress={submit} loading={busy} disabled={!f.email || !f.password || !f.phone} />
-      <Pressable onPress={() => navigation.replace('Login')} style={{ marginTop: 20, alignItems: 'center' }}><Text style={s.sub}>Already have an account? <Text style={s.link}>Log in</Text></Text></Pressable>
+      <Pressable onPress={() => navigation.replace('Login')} style={{ marginTop: 20, alignItems: 'center' }}><Text style={{ color: c.navy500, fontSize: 15 }}>Already have an account? <Text style={s.link}>Log in</Text></Text></Pressable>
     </Shell>
   )
 }
@@ -125,7 +129,7 @@ export function Forgot({ navigation }) {
 
 const s = StyleSheet.create({
   close: { alignSelf: 'flex-end', width: 36, height: 36, borderRadius: 18, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
-  title: { fontSize: 26, fontWeight: '800', color: c.navy900, marginTop: 14 },
-  sub: { color: c.navy500, fontSize: 15, marginTop: 4, textAlign: 'center' },
-  link: { color: c.royal700, fontWeight: '700', fontSize: 14 },
+  title: { fontSize: 30, fontWeight: '700', color: c.navy900, letterSpacing: -0.5 },
+  sub: { color: c.navy400, fontSize: 16, marginTop: 4 },
+  link: { color: c.royal700, fontWeight: '600', fontSize: 15 },
 })
