@@ -103,12 +103,13 @@ export function Sheet({ open, onClose, title, children, full }) {
 }
 
 /** Title + Cancel/Confirm only. */
-export function Confirm({ open, title, confirmLabel = 'Delete', danger = true, onCancel, onConfirm, busy }) {
+export function Confirm({ open, title, confirmLabel = 'Delete', danger = true, onCancel, onConfirm, busy, children }) {
   return (
     <Modal visible={open} transparent animationType="fade" onRequestClose={onCancel} statusBarTranslucent>
       <View style={s.center}>
         <View style={s.dialog}>
           <Text style={{ fontSize: 17, fontWeight: '700', color: c.navy900, textAlign: 'center' }}>{title}</Text>
+          {children ? <View style={{ marginTop: 14 }}>{children}</View> : null}
           <View style={{ flexDirection: 'row', gap: 10, marginTop: 20 }}>
             <Btn title="Cancel" variant="ghost" onPress={onCancel} style={{ flex: 1 }} />
             <Btn title={confirmLabel} variant={danger ? 'danger' : 'primary'} onPress={onConfirm} loading={busy} style={{ flex: 1 }} />
