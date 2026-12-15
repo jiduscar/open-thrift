@@ -6,7 +6,7 @@ import { collection, deleteDoc, doc, limit, orderBy, query, serverTimestamp, upd
 import { Coins, Eye, EyeOff, Heart, HeartOff, MessageCircle, PackageOpen, Pencil, Phone, Plus, Trash2, Unlock } from 'lucide-react-native'
 import { db } from '../firebase'
 import { deleteUploadedImage, errMsg } from '../lib/api'
-import { naira, timeAgo } from '../lib/format'
+import { naira, timeAgo, tokensLeft } from '../lib/format'
 import { useAuth } from '../contexts/AuthContext'
 import { useToast } from '../contexts/ToastContext'
 import { useFavorites } from '../hooks/useFavorites'
@@ -136,12 +136,12 @@ export function Transactions({ navigation, route }) {
   const { data: unlocks } = useLiveQuery(unlockQ, [unlockQ])
   const list = tab === 'all' ? txs : txs.filter((t) => t.type === tab)
   const spent = txs.filter((t) => t.type === 'purchase').reduce((n, t) => n + (t.amount || 0), 0)
-  const label = (t) => (t.type === 'purchase' ? `Bought ${t.tokens} tokens` : t.type === 'unlock' ? `Unlocked: ${t.productTitle}` : t.type === 'unlock_received' ? `${t.buyerName || 'A buyer'} unlocked: ${t.productTitle}` : t.note || 'Adjustment')
+  const label = (t) => (t.type === 'purchase' ? `Bought ${t.tokens} tokens` : t.type === 'unlock' ? `Unlocked: ${t.productTitle}` : t.type === 'expired' ? `${t.tokens} tokens expired` : t.type === 'unlock_received' ? `${t.buyerName || 'A buyer'} unlocked: ${t.productTitle}` : t.note || 'Adjustment')
   return (
     <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: c.cream }}>
       <Header title="Transactions" sub="Token purchases and contact unlocks" onBack={route?.params?.tab ? undefined : () => navigation.goBack()} />
       <View style={{ flexDirection: 'row', gap: 10, paddingHorizontal: 16, marginBottom: 10 }}>
-        {[['Balance', profile?.tokens ?? 0], ['Unlocked', unlocks.length], ['Spent', naira(spent)]].map(([k, v]) => <Card key={k} style={{ flex: 1, padding: 12 }}><Text style={{ fontSize: 12, color: c.navy400 }}>{k}</Text><Text style={{ fontSize: 20, fontWeight: '800', color: c.navy900 }}>{v}</Text></Card>)}
+        {[['Balance', tokensLeft(profile)], ['Unlocked', unlocks.length], ['Spent', naira(spent)]].map(([k, v]) => <Card key={k} style={{ flex: 1, padding: 12 }}><Text style={{ fontSize: 12, color: c.navy400 }}>{k}</Text><Text style={{ fontSize: 20, fontWeight: '800', color: c.navy900 }}>{v}</Text></Card>)}
       </View>
       <View style={{ height: 46 }}><ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}>{TABS.map(([k, l]) => <Chip key={k} label={l} active={tab === k} onPress={() => setTab(k)} />)}</ScrollView></View>
       {loading ? <Loader /> : tab === 'contacts' ? (
@@ -159,7 +159,7 @@ export function Transactions({ navigation, route }) {
           <Card style={{ flexDirection: 'row', alignItems: 'center', padding: 14, gap: 12 }}>
             <View style={{ flex: 1 }}><Text style={{ fontWeight: '600', color: c.navy900 }} numberOfLines={2}>{label(t)}</Text><Text style={{ color: c.navy400, fontSize: 12 }}>{timeAgo(t.createdAt)}</Text></View>
             <View style={{ alignItems: 'flex-end' }}>
-              {t.type === 'purchase' ? <Text style={{ fontWeight: '800', color: c.green }}>+{t.tokens}</Text> : t.type === 'unlock' ? <Text style={{ fontWeight: '800', color: c.royal700 }}>-{t.tokens}</Text> : null}
+              {t.type === 'purchase' ? <Text style={{ fontWeight: '800', color: c.green }}>+{t.tokens}</Text> : (t.type === 'unlock' || t.type === 'expired') ? <Text style={{ fontWeight: '800', color: c.royal700 }}>-{t.tokens}</Text> : null}
               {t.amount ? <Text style={{ fontSize: 12, color: c.navy400 }}>{naira(t.amount)}</Text> : null}
             </View>
           </Card>

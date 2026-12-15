@@ -11,7 +11,7 @@ import { useSettings } from '../contexts/SettingsContext'
 import { useToast } from '../contexts/ToastContext'
 import { useFavorites } from '../hooks/useFavorites'
 import { useLiveDoc } from '../hooks/useLive'
-import { imgUri, isAsIs, naira, normCondition, timeAgo, tokenCost } from '../lib/format'
+import { imgUri, isAsIs, naira, normCategory, normCondition, timeAgo, tokenCost, tokensLeft } from '../lib/format'
 import { formatDistance } from '../lib/geo'
 import { SITE } from '../config'
 import { Badge, Btn, Header, Loader } from '../components/ui'
@@ -108,7 +108,7 @@ export default function Item({ route, navigation }) {
           </View>
 
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-            {product.category ? <View style={s.chip}><Text style={s.chipTxt}>{product.category}</Text></View> : null}
+            {product.category ? <View style={s.chip}><Text style={s.chipTxt}>{normCategory(product.category)}</Text></View> : null}
             <View style={s.chip}><MapPin size={14} color={c.navy800} /><Text style={s.chipTxt}>{product.lga}, {product.state}{product._km != null ? ` · ${formatDistance(product._km, product.geo?.precision)}` : ''}</Text></View>
             {product.delivery ? <View style={s.chip}><Truck size={14} color={c.navy800} /><Text style={s.chipTxt}>{product.delivery}</Text></View> : null}
           </View>
@@ -155,10 +155,10 @@ export default function Item({ route, navigation }) {
                 <View style={{ backgroundColor: c.gold100, borderRadius: 12, padding: 8, alignSelf: 'flex-start' }}><Lock size={20} color={c.royal700} /></View>
                 <View style={{ flex: 1 }}>
                   <Text style={{ fontWeight: '600', color: c.navy900, fontSize: 16 }}>Seller's phone & email are locked</Text>
-                  <Text style={{ color: c.navy500, fontSize: 14 }}>Unlock for <Text style={{ fontWeight: '700' }}>{cost} token{cost > 1 ? 's' : ''}</Text>. You have {profile?.tokens ?? 0}.</Text>
+                  <Text style={{ color: c.navy500, fontSize: 14 }}>Unlock for <Text style={{ fontWeight: '700' }}>{cost} token{cost > 1 ? 's' : ''}</Text>. You have {tokensLeft(profile)}.</Text>
                 </View>
               </View>
-              {(profile?.tokens ?? 0) >= cost ? (
+              {tokensLeft(profile) >= cost ? (
                 <Btn title={`Unlock contact (${cost})`} icon={<Coins size={18} color={c.gold500} />} loading={busy} style={{ marginTop: 16 }} onPress={() => unlockNow()} />
               ) : (
                 <Btn title="Buy tokens to unlock" icon={<Coins size={18} color={c.gold500} />} style={{ marginTop: 16 }} onPress={() => navigation.navigate('Tokens')} />

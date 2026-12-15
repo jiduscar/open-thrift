@@ -1,3 +1,4 @@
+import { tokensLeft } from '../lib/format'
 import React from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -28,7 +29,7 @@ export function AppHeader() {
         ) : (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             {isAdmin ? <Pressable onPress={() => nav.navigate('Admin')} style={s.iconBtn}><Shield size={18} color={c.navy900} /></Pressable> : null}
-            <Pressable onPress={() => nav.navigate('Tokens')} style={s.tokens}><Coins size={16} color={c.gold500} /><Text style={{ fontWeight: '600', color: c.navy900, fontSize: 14 }}>{profile?.tokens ?? 0}</Text></Pressable>
+            <Pressable onPress={() => nav.navigate('Tokens')} style={s.tokens}><Coins size={16} color={c.gold500} /><Text style={{ fontWeight: '600', color: c.navy900, fontSize: 14 }}>{tokensLeft(profile)}</Text></Pressable>
             <Pressable onPress={() => nav.navigate('Inbox')} style={s.iconBtn} accessibilityLabel="Notifications">
               <Bell size={18} color={c.navy900} />
               {unread > 0 ? <View style={s.badge}><Text style={{ fontSize: 11, fontWeight: '700', color: c.navy900 }}>{unread > 9 ? '9+' : unread}</Text></View> : null}

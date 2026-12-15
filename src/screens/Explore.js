@@ -11,7 +11,7 @@ import { useSettings } from '../contexts/SettingsContext'
 import { useToast } from '../contexts/ToastContext'
 import { useFavorites } from '../hooks/useFavorites'
 import { useLiveQuery } from '../hooks/useLive'
-import { CONDITIONS, normCondition } from '../lib/format'
+import { CONDITIONS, normCategory, normCondition } from '../lib/format'
 import { distanceKm, getPosition } from '../lib/geo'
 import { Chip, Empty, Loader, Sheet } from '../components/ui'
 import { Cover, GridCard } from '../components/Product'
@@ -90,7 +90,7 @@ export default function Explore() {
     return inRange.sort((a, b) => (a._km ?? 1e9) - (b._km ?? 1e9))
   }, [raw, near, radius])
 
-  const matches = useCallback((p) => (!cat || p.category === cat) && (!cond || normCondition(p.condition) === cond), [cat, cond])
+  const matches = useCallback((p) => (!cat || normCategory(p.category) === cat) && (!cond || normCondition(p.condition) === cond), [cat, cond])
   const deck = useMemo(() => products.filter((p) => p.sellerId !== uid && !passedIds.has(p.id) && !favIds.has(p.id) && matches(p)), [products, uid, passedIds, favIds, matches])
   const grid = useMemo(() => {
     const words = q.toLowerCase().split(/\s+/).filter(Boolean)

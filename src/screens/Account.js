@@ -9,7 +9,7 @@ import { db } from '../firebase'
 import { api, errMsg, uploadImages, deleteUploadedImage } from '../lib/api'
 import { blockPhone } from '../lib/guard'
 import { biometricAvailable, clearLogin, hasSavedLogin } from '../lib/biometric'
-import { imgUri, naira } from '../lib/format'
+import { dayMonth, imgUri, naira, tokensExpiry, tokensLeft } from '../lib/format'
 import Gradient from '../components/Gradient'
 import { PLAY_SKUS } from '../config'
 import { useAuth } from '../contexts/AuthContext'
@@ -81,7 +81,7 @@ export function Profile({ navigation }) {
               <Pressable onPress={openEdit} style={s2.round} accessibilityLabel="Edit profile"><Pencil size={18} color={c.navy900} /></Pressable>
             </View>
             <View style={s2.balance}>
-              <View><Text style={{ color: c.navy500, fontSize: 14 }}>Token balance</Text><View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Coins size={28} color={c.gold500} /><Text style={{ fontSize: 30, fontWeight: '700', color: c.navy900 }}>{profile?.tokens ?? 0}</Text></View></View>
+              <View><Text style={{ color: c.navy500, fontSize: 14 }}>Token balance</Text><View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Coins size={28} color={c.gold500} /><Text style={{ fontSize: 30, fontWeight: '700', color: c.navy900 }}>{tokensLeft(profile)}</Text></View>{tokensExpiry(profile) ? <Text style={{ color: c.navy500, fontSize: 12, marginTop: 2 }}>Valid until {dayMonth(tokensExpiry(profile))}</Text> : null}</View>
               <Btn title="Buy tokens" onPress={() => navigation.navigate('Tokens')} />
             </View>
           </View>
@@ -185,9 +185,9 @@ export function Tokens({ navigation }) {
   }
   return (
     <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: c.cream }}>
-      <Header title="Buy tokens" sub={`Balance: ${profile?.tokens ?? 0}`} onBack={() => navigation.goBack()} />
+      <Header title="Buy tokens" sub={`Balance: ${tokensLeft(profile)}${tokensExpiry(profile) ? ' · valid until ' + dayMonth(tokensExpiry(profile)) : ''}`} onBack={() => navigation.goBack()} />
       <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }}>
-        <Text style={{ color: c.navy600, lineHeight: 21 }}>Tokens unlock a seller's phone number and email. Cheaper items cost fewer tokens. Payment is handled securely by Google Play.</Text>
+        <Text style={{ color: c.navy600, lineHeight: 21 }}>Tokens unlock a seller's phone number and email. Cheaper items cost fewer tokens. Tokens are valid for 1 month, and buying more extends your whole balance to 1 month from that purchase. Payment is handled securely by Google Play.</Text>
         {tokenPacks.map((p) => (
           <Card key={p.id} style={{ padding: 16, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
             <View style={{ flex: 1 }}><Text style={{ fontSize: 18, fontWeight: '800', color: c.navy900 }}>{p.tokens} tokens</Text><Text style={{ color: c.navy500 }}>{p.label}</Text></View>

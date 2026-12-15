@@ -16,6 +16,21 @@ export function tokenCost(price, tiers = DEFAULT_TIERS) {
   return Number(sorted[sorted.length - 1]?.tokens ?? 5)
 }
 
+export const CATEGORIES = ['Fashion', 'Phones & Gadgets', 'Home & Furniture', 'Books', 'Toys', 'Sports', 'Other']
+const CAT_LEGACY = { Shoes: 'Fashion', Bags: 'Fashion', Electronics: 'Phones & Gadgets', Phones: 'Phones & Gadgets', Home: 'Home & Furniture', Furniture: 'Home & Furniture', Beauty: 'Other', Kids: 'Other' }
+export const normCategory = (c) => CAT_LEGACY[c] || c || ''
+// Only things that can be repaired or stripped for spares may be listed as Faulty or For parts.
+const AS_IS_CATEGORIES = ['Phones & Gadgets', 'Home & Furniture', 'Other']
+export const conditionsFor = (cat) => (!cat || AS_IS_CATEGORIES.includes(normCategory(cat)) ? CONDITIONS : CONDITIONS.slice(0, 2))
+/** Tokens the user can still spend: a balance past its expiry date counts as zero. */
+export const tokensLeft = (p) => {
+  const n = Number(p?.tokens || 0)
+  if (n <= 0) return 0
+  const e = toDate(p?.tokensExpireAt)
+  return e && e.getTime() < Date.now() ? 0 : n
+}
+export const tokensExpiry = (p) => (tokensLeft(p) > 0 ? toDate(p?.tokensExpireAt) : null)
+export const dayMonth = (d) => d.toLocaleDateString('en-NG', { day: 'numeric', month: 'short', year: 'numeric' })
 export const toDate = (ts) => (ts?.toDate ? ts.toDate() : ts?.seconds ? new Date(ts.seconds * 1000) : ts ? new Date(ts) : null)
 
 export function timeAgo(ts) {

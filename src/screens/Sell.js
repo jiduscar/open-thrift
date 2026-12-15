@@ -8,7 +8,7 @@ import { Crosshair, ImagePlus, Star, X } from 'lucide-react-native'
 import { db } from '../firebase'
 import { api, deleteUploadedImage, errMsg, uploadImages } from '../lib/api'
 import { blockPhone } from '../lib/guard'
-import { CONDITIONS, CONDITION_HINTS, DELIVERY, TITLE_MAX, isAsIs, naira, normCondition, tokenCost } from '../lib/format'
+import { CONDITION_HINTS, conditionsFor, normCategory, DELIVERY, TITLE_MAX, isAsIs, naira, normCondition, tokenCost } from '../lib/format'
 import { geocodeArea, getPosition } from '../lib/geo'
 import { NIGERIA } from '../data/nigeria'
 import { useAuth } from '../contexts/AuthContext'
@@ -44,7 +44,7 @@ export default function Sell({ route, navigation }) {
       if (!s.exists() || (s.data().sellerId !== user.uid && !isAdmin)) { toast('Item not found.', 'error'); navigation.goBack(); return }
       const p = s.data()
       setOriginal({ id: s.id, ...p })
-      setF({ ...EMPTY, ...Object.fromEntries(Object.keys(EMPTY).map((k) => [k, p[k] ?? EMPTY[k]])), price: String(p.price ?? ''), condition: normCondition(p.condition) })
+      setF({ ...EMPTY, ...Object.fromEntries(Object.keys(EMPTY).map((k) => [k, p[k] ?? EMPTY[k]])), price: String(p.price ?? ''), condition: normCondition(p.condition), category: normCategory(p.category) })
       setImages((p.images || []).map((url) => ({ url })))
       if (p.geo?.precision === 'exact') { setGeoMode('exact'); setExact({ lat: p.geo.lat, lng: p.geo.lng }) }
       setLoading(false)
@@ -146,9 +146,9 @@ export default function Sell({ route, navigation }) {
             <Field label={`Title  ${f.title.length}/${TITLE_MAX}`} value={f.title} onChangeText={(v) => set('title')(v.slice(0, TITLE_MAX))} placeholder="e.g. Zara denim jacket, size M" />
             <Field label="Price (₦)" value={f.price} onChangeText={set('price')} keyboardType="numeric" placeholder="15000" style={{ marginBottom: 4 }} />
             {priceNum > 0 ? <Text style={{ color: c.navy400, fontSize: 12, marginBottom: 14 }}>{naira(priceNum)} · buyers pay {tokenCost(priceNum, tokenTiers)} token(s) to unlock your contact</Text> : <View style={{ height: 10 }} />}
-            <Picker label="Category" value={f.category} options={categories} onChange={set('category')} placeholder="Select category" searchable={false} />
+            <Picker label="Category" value={f.category} options={categories} onChange={(v) => setF((x) => ({ ...x, category: v, condition: conditionsFor(v).includes(x.condition) ? x.condition : '' }))} placeholder="Select category" searchable={false} />
             <Text style={s.label}>Condition</Text>
-            <View style={s.wrap}>{CONDITIONS.map((k) => <Chip key={k} label={k} active={f.condition === k} onPress={() => set('condition')(k)} />)}</View>
+            <View style={s.wrap}>{conditionsFor(f.category).map((k) => <Chip key={k} label={k} active={f.condition === k} onPress={() => set('condition')(k)} />)}</View>
             {f.condition ? <Text style={s.hint}>{CONDITION_HINTS[f.condition]}{asIs ? ' Shown to buyers as “Sold as is”.' : ''}</Text> : null}
             <Field style={{ marginTop: 12 }} label={asIs ? 'Description (describe the fault)' : 'Description'} multiline maxLength={1500} value={f.description} onChangeText={set('description')} placeholder={asIs ? 'What is wrong with it? What still works? What would a buyer need to fix?' : "Size, brand, how long you've used it, any flaws…"} />
           </Card>
