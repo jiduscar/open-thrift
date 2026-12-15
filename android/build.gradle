@@ -20,3 +20,12 @@ buildscript {
 }
 
 apply plugin: "com.facebook.react.rootproject"
+
+// Some libraries still compile against an older Android API than React Native requires; align them.
+subprojects { sub ->
+    sub.afterEvaluate {
+        if (sub.hasProperty("android") && sub.android.hasProperty("compileSdk")) {
+            sub.android.compileSdk = rootProject.ext.compileSdkVersion
+        }
+    }
+}
