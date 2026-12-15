@@ -1,0 +1,12 @@
+node_modules/
+.DS_Store
+android/.gradle/
+android/build/
+android/app/build/
+android/app/.cxx/
+android/app/google-services.json
+*.keystore
+!android/app/debug.keystore
+*.jks
+local.properties
+.env
