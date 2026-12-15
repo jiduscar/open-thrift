@@ -124,7 +124,7 @@ export default function Sell({ route, navigation }) {
         <ScrollView contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
           <Card style={{ padding: 16 }}>
             <View style={s.rowBetween}><Text style={s.h2}>Photos</Text><Text style={{ color: c.navy400 }}>{images.length}/{MAX_IMAGES}</Text></View>
-            <Text style={s.tip}>{images.length < 2 ? <><Text style={{ fontWeight: '800', color: c.navy800 }}>Add more than one photo, up to {MAX_IMAGES}.</Text> Show the front, back and any flaws. The first is your cover.</> : `First photo is your cover. You can add ${MAX_IMAGES - images.length} more.`}</Text>
+            <Text style={[s.tip, { backgroundColor: images.length < 2 ? c.gold100 : c.navy50 }]}>{images.length < 2 ? <><Text style={{ fontWeight: '800', color: c.navy800 }}>Add more than one photo, up to {MAX_IMAGES}.</Text> Show the front, back and any flaws. The first is your cover.</> : `First photo is your cover. You can add ${MAX_IMAGES - images.length} more.`}</Text>
             <View style={s.grid}>
               {images.map((img, k) => (
                 <View key={(img.url || img.asset.uri) + k} style={s.thumb}>
@@ -162,9 +162,10 @@ export default function Sell({ route, navigation }) {
             {geoMode === 'exact' ? (
               <View style={{ marginTop: 12, gap: 8 }}>
                 <Btn variant="ghost" small title={exact ? 'Update my current location' : 'Use my current location'} icon={<Crosshair size={16} color={c.navy800} />} onPress={useMyLocation} loading={locating} />
-                {exact ? <Text style={{ color: '#047857', fontSize: 12, fontWeight: '600' }}>Location saved. Buyers see how far they are, to about the nearest 100 m.</Text> : null}
+                {exact ? <Text style={{ color: '#047857', fontSize: 12, fontWeight: '600' }}>Location saved. Buyers see how far they are from here, to about the nearest 100 m.</Text> : null}
+                <Text style={s.hint}>Only share an exact spot you are happy to make public, like your shop or a pickup point. Never your home address.</Text>
               </View>
-            ) : <Text style={s.hint}>Buyers see roughly how far the middle of your area is.</Text>}
+            ) : <Text style={s.hint}>Buyers see an approximate distance based on your LGA, never your address.</Text>}
             <Text style={[s.label, { marginTop: 14 }]}>Delivery</Text>
             <View style={s.wrap}>{DELIVERY.map((d) => <Chip key={d} label={d} active={f.delivery === d} onPress={() => set('delivery')(d)} />)}</View>
           </Card>
@@ -179,7 +180,7 @@ export default function Sell({ route, navigation }) {
 const s = StyleSheet.create({
   rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   h2: { fontSize: 17, fontWeight: '800', color: c.navy900 },
-  tip: { color: c.navy500, fontSize: 13, marginTop: 6, marginBottom: 12, lineHeight: 19 },
+  tip: { color: c.navy500, fontSize: 14, marginTop: 6, marginBottom: 12, lineHeight: 20, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 10, overflow: 'hidden' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   thumb: { width: '31%', aspectRatio: 1, borderRadius: radius.md, overflow: 'hidden', backgroundColor: c.navy50 },
   add: { borderWidth: 2, borderStyle: 'dashed', borderColor: c.navy200, alignItems: 'center', justifyContent: 'center', gap: 2 },
