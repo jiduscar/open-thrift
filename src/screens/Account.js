@@ -1,21 +1,22 @@
 import React, { useEffect, useMemo, useState } from 'react'
-import { FlatList, Image, Linking, useWindowDimensions, Platform, Pressable, ScrollView, Share, Switch, View } from 'react-native'
+import { FlatList, Image, Linking, useWindowDimensions, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native'
 import { Text } from '../components/T'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { launchImageLibrary } from 'react-native-image-picker'
 import { collection, doc, query, serverTimestamp, setDoc, updateDoc, where } from 'firebase/firestore'
-import { Camera, ChevronDown, ChevronUp, Coins, Fingerprint, HelpCircle, LogOut, Package, Receipt, Shield, ShieldCheck } from 'lucide-react-native'
+import { Bell, Camera, ChevronDown, ChevronUp, Coins, Fingerprint, HelpCircle, LogOut, Package, Pencil, Receipt, Shield, ShieldCheck } from 'lucide-react-native'
 import { db } from '../firebase'
 import { api, errMsg, uploadImages, deleteUploadedImage } from '../lib/api'
 import { blockPhone } from '../lib/guard'
 import { biometricAvailable, clearLogin, hasSavedLogin } from '../lib/biometric'
-import { naira } from '../lib/format'
+import { imgUri, naira } from '../lib/format'
+import Gradient from '../components/Gradient'
 import { PLAY_SKUS } from '../config'
 import { useAuth } from '../contexts/AuthContext'
 import { useSettings } from '../contexts/SettingsContext'
 import { useToast } from '../contexts/ToastContext'
 import { useLiveQuery } from '../hooks/useLive'
-import { Avatar, Badge, Btn, Card, Chip, Empty, Field, Header, Loader, Row } from '../components/ui'
+import { Avatar, Badge, Btn, Card, Chip, Confirm, Empty, Field, Header, Loader, Row, Sheet } from '../components/ui'
 import { GridCard } from '../components/Product'
 import { useFavorites } from '../hooks/useFavorites'
 import { c } from '../theme'
@@ -27,79 +28,123 @@ export function Profile({ navigation }) {
   const { user, profile, isAdmin, logout } = useAuth()
   const toast = useToast()
   const [edit, setEdit] = useState(false)
+  const [bioOpen, setBioOpen] = useState(false)
+  const [askLogout, setAskLogout] = useState(false)
   const [name, setName] = useState(profile?.name || '')
   const [phone, setPhone] = useState(profile?.phone || '')
   const [asset, setAsset] = useState(null)
+  const [removed, setRemoved] = useState(false)
   const [isPublic, setIsPublic] = useState(!!profile?.photoPublic)
   const [busy, setBusy] = useState(false)
   const [bio, setBio] = useState({ can: false, on: false })
-  useEffect(() => { (async () => setBio({ can: await biometricAvailable(), on: await hasSavedLogin() }))() }, [])
+  const refreshBio = async () => setBio({ can: await biometricAvailable(), on: await hasSavedLogin() })
+  useEffect(() => { refreshBio() }, [])
 
+  const initials = (profile?.name || user?.email || '?').split(' ').map((x) => x[0]).slice(0, 2).join('').toUpperCase()
+  const photo = removed ? '' : asset?.uri || profile?.photoURL || ''
+  const openEdit = () => { setName(profile?.name || ''); setPhone(profile?.phone || ''); setIsPublic(!!profile?.photoPublic); setAsset(null); setRemoved(false); setEdit(true) }
   const pickPhoto = async () => {
     const r = await launchImageLibrary({ mediaType: 'photo', selectionLimit: 1 })
-    if (r.assets?.[0]) setAsset(r.assets[0])
+    if (r.assets?.[0]) { setAsset(r.assets[0]); setRemoved(false) }
   }
   const save = async () => {
     if (await blockPhone('name', name, toast, true)) return
     if (name.trim().length < 2) return toast('Enter your name.', 'error')
+    if (!phone.trim()) return toast('Enter your phone number.', 'error')
     setBusy(true)
     try {
-      let url = profile?.photoURL || ''
-      if (asset) { const [u] = await uploadImages([asset]); if (url) deleteUploadedImage(url); url = u }
+      let url = removed ? '' : profile?.photoURL || ''
+      if (asset && !removed) { const [u] = await uploadImages([asset]); if (profile?.photoURL) deleteUploadedImage(profile.photoURL); url = u }
+      else if (removed && profile?.photoURL) deleteUploadedImage(profile.photoURL)
       await updateDoc(doc(db, 'users', user.uid), { name: name.trim(), phone: phone.trim(), photoURL: url, photoPublic: !!url && isPublic, updatedAt: serverTimestamp() })
       if (url && isPublic) await setDoc(doc(db, 'publicProfiles', user.uid), { photoURL: url, updatedAt: serverTimestamp() })
-      setEdit(false); setAsset(null); toast('Profile updated.', 'success')
+      setEdit(false); toast('Profile updated.', 'success')
     } catch (e) { toast(errMsg(e), 'error') } finally { setBusy(false) }
   }
-  const turnOffBio = async () => { await clearLogin(); setBio({ ...bio, on: false }); toast('Biometric login turned off.', 'success') }
-  const photo = asset?.uri || profile?.photoURL
+  const turnOffBio = async () => { await clearLogin(); await refreshBio(); toast('Biometric login turned off.', 'success') }
 
   return (
-    <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: c.cream }}>
-      <Header title="Profile" />
-      <ScrollView contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 40 }}>
-        <Card style={{ padding: 18, alignItems: 'center', gap: 6 }}>
-          <Avatar name={profile?.name || 'U'} photo={photo} size={84} />
-          <Text style={{ fontSize: 20, fontWeight: '800', color: c.navy900 }}>{profile?.name}</Text>
-          <Text style={{ color: c.navy500 }}>{user.email}</Text>
-          <Pressable onPress={() => navigation.navigate('Tokens')} style={{ flexDirection: 'row', gap: 6, alignItems: 'center', backgroundColor: c.gold100, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, marginTop: 6 }}>
-            <Coins size={16} color={c.gold700 || c.navy800} /><Text style={{ fontWeight: '800', color: c.navy900 }}>{profile?.tokens ?? 0} tokens</Text><Text style={{ color: c.royal700, fontWeight: '700' }}>Buy</Text>
-          </Pressable>
-          {isAdmin ? <Badge text="Admin" tone="green" /> : null}
+    <SafeAreaView edges={[]} style={{ flex: 1, backgroundColor: c.cream }}>
+      <ScrollView contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: 40 }}>
+        <Card style={{ overflow: 'hidden' }}>
+          <Gradient from={{ x: 0, y: 0 }} to={{ x: 1, y: 1 }} stops={[[0, c.navy100], [0.5, '#ffffff'], [1, c.gold100]]} />
+          <View style={{ padding: 22 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
+              <View style={{ width: 64, height: 64, borderRadius: 16, backgroundColor: c.gold200, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+                {profile?.photoURL ? <Image source={{ uri: imgUri(profile.photoURL) }} style={{ width: '100%', height: '100%' }} /> : <Text style={{ fontSize: 24, fontWeight: '700', color: c.navy900 }}>{initials}</Text>}
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text numberOfLines={1} style={{ fontSize: 20, fontWeight: '700', color: c.navy900 }}>{profile?.name || 'Your profile'}</Text>
+                <Text numberOfLines={1} style={{ color: c.navy500, fontSize: 14 }}>{user.email}</Text>
+                <Text style={{ color: c.navy500, fontSize: 14 }}>{profile?.phone}</Text>
+              </View>
+              <Pressable onPress={openEdit} style={s2.round} accessibilityLabel="Edit profile"><Pencil size={18} color={c.navy900} /></Pressable>
+            </View>
+            <View style={s2.balance}>
+              <View><Text style={{ color: c.navy500, fontSize: 14 }}>Token balance</Text><View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Coins size={28} color={c.gold500} /><Text style={{ fontSize: 30, fontWeight: '700', color: c.navy900 }}>{profile?.tokens ?? 0}</Text></View></View>
+              <Btn title="Buy tokens" onPress={() => navigation.navigate('Tokens')} />
+            </View>
+          </View>
         </Card>
 
-        {edit ? (
-          <Card style={{ padding: 16 }}>
-            <Pressable onPress={pickPhoto} style={{ alignSelf: 'center', marginBottom: 12 }}><Avatar name={name || 'U'} photo={photo} size={76} /><View style={{ position: 'absolute', right: -2, bottom: -2, backgroundColor: c.royal600, borderRadius: 14, padding: 6 }}><Camera size={14} color="#fff" /></View></Pressable>
-            <Field label="Full name" value={name} onChangeText={setName} />
-            <Field label="Phone number" value={phone} onChangeText={setPhone} keyboardType="phone-pad" />
-            <Text style={{ fontSize: 13, fontWeight: '600', color: c.navy700, marginBottom: 6 }}>Who can see your photo</Text>
-            <View style={{ flexDirection: 'row', gap: 8, marginBottom: 6 }}><Chip label="Public" active={isPublic} onPress={() => setIsPublic(true)} /><Chip label="Private" active={!isPublic} onPress={() => setIsPublic(false)} /></View>
-            <Text style={{ color: c.navy500, fontSize: 12, marginBottom: 14 }}>{isPublic ? 'Shown to buyers who unlock your contact, and on your seller page.' : 'Only Open Thrift admins can see it.'}</Text>
-            <View style={{ flexDirection: 'row', gap: 10 }}><Btn variant="ghost" title="Cancel" onPress={() => { setEdit(false); setAsset(null) }} style={{ flex: 1 }} /><Btn title="Save" onPress={save} loading={busy} style={{ flex: 1 }} /></View>
-          </Card>
-        ) : <Btn variant="ghost" title="Edit profile" onPress={() => { setName(profile?.name || ''); setPhone(profile?.phone || ''); setIsPublic(!!profile?.photoPublic); setEdit(true) }} />}
-
-        <Card>
+        <Card style={{ overflow: 'hidden' }}>
           <Row icon={<Package size={18} color={c.navy700} />} label="My items" onPress={() => navigation.navigate('MyItems')} />
-          <Row icon={<Receipt size={18} color={c.navy700} />} label="Transactions" onPress={() => navigation.navigate('Transactions')} />
-          <Row icon={<HelpCircle size={18} color={c.navy700} />} label="Help & support" onPress={() => navigation.navigate('Help')} />
-          {isAdmin ? <Row icon={<ShieldCheck size={18} color={c.navy700} />} label="Admin dashboard" onPress={() => navigation.navigate('Admin')} /> : null}
-          <Row icon={<Shield size={18} color={c.navy700} />} label="Privacy policy" onPress={() => Linking.openURL('https://openthriftapp.com/privacy')} last />
+          <Row icon={<Bell size={18} color={c.navy700} />} label="Notifications" onPress={() => navigation.navigate('Inbox')} />
+          <Row icon={<Fingerprint size={18} color={c.navy700} />} label="Biometric login" onPress={() => setBioOpen(true)} />
+          <Row icon={<HelpCircle size={18} color={c.navy700} />} label="Help & support" onPress={() => navigation.navigate('Help')} last={!isAdmin} />
+          {isAdmin ? <Row icon={<Shield size={18} color={c.navy700} />} label="Admin dashboard" onPress={() => navigation.navigate('Admin')} last /> : null}
         </Card>
-
-        {bio.can ? (
-          <Card style={{ padding: 14, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-            <Fingerprint size={24} color={c.royal600} />
-            <View style={{ flex: 1 }}><Text style={{ fontWeight: '700', color: c.navy900 }}>Fingerprint / face login</Text><Text style={{ color: c.navy500, fontSize: 12 }}>{bio.on ? 'On. Use it on the login screen.' : 'Turn on from the login screen after you sign in with your password.'}</Text></View>
-            {bio.on ? <Switch value onValueChange={turnOffBio} trackColor={{ true: c.royal600 }} /> : null}
-          </Card>
-        ) : null}
-        <Row icon={<LogOut size={18} color={c.royal700} />} label="Log out" danger onPress={logout} last />
+        <Card style={{ overflow: 'hidden' }}><Row icon={<LogOut size={18} color={c.royal700} />} label="Log out" danger onPress={() => setAskLogout(true)} last /></Card>
       </ScrollView>
+
+      <Sheet open={edit} onClose={() => setEdit(false)} title="Edit profile">
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16, marginBottom: 16 }}>
+          <Pressable onPress={pickPhoto} style={{ width: 80, height: 80, borderRadius: 40, backgroundColor: c.gold200, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }}>
+            {photo ? <Image source={{ uri: imgUri(photo) }} style={{ width: '100%', height: '100%' }} /> : <Text style={{ fontSize: 24, fontWeight: '700', color: c.navy900 }}>{initials}</Text>}
+            <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(21,30,69,0.6)', alignItems: 'center', paddingVertical: 4 }}><Camera size={14} color="#fff" /></View>
+          </Pressable>
+          <View style={{ gap: 6 }}>
+            <Btn small variant="ghost" title={photo ? 'Change photo' : 'Add a photo'} onPress={pickPhoto} />
+            {photo ? <Pressable onPress={() => { setAsset(null); setRemoved(true) }}><Text style={{ color: c.royal700, fontWeight: '600' }}>Remove</Text></Pressable> : null}
+          </View>
+        </View>
+        {photo ? (
+          <View style={{ marginBottom: 14 }}>
+            <Text style={s2.label}>Who can see your photo</Text>
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              {[[true, 'Public', 'Shown to buyers who unlock your contact, and on your seller page'], [false, 'Private', 'Only you and Open Thrift admins']].map(([v, l, h]) => (
+                <Pressable key={l} onPress={() => setIsPublic(v)} style={[s2.opt, isPublic === v && { backgroundColor: c.navy100, borderColor: c.navy300 }]}>
+                  <Text style={{ fontWeight: '600', color: c.navy900 }}>{l}</Text><Text style={{ fontSize: 12, color: c.navy500 }}>{h}</Text>
+                </Pressable>
+              ))}
+            </View>
+          </View>
+        ) : null}
+        <Field label="Full name" value={name} onChangeText={setName} />
+        <Field label="Phone (shown to buyers who unlock)" value={phone} onChangeText={setPhone} keyboardType="phone-pad" />
+        <Btn title="Save" onPress={save} loading={busy} />
+      </Sheet>
+
+      <Sheet open={bioOpen} onClose={() => setBioOpen(false)} title="Biometric login">
+        <Text style={{ color: c.navy500, lineHeight: 21, marginBottom: 14 }}>Use your fingerprint, face or screen lock to log in without typing a password. Your biometrics never leave your device.</Text>
+        {!bio.can ? <Text style={{ backgroundColor: c.amber100, color: c.amber800, padding: 12, borderRadius: 16 }}>This phone has no fingerprint, face or screen lock set up.</Text> : bio.on ? (
+          <View style={{ gap: 10 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: c.navy50, borderRadius: 16, padding: 12 }}><Fingerprint size={22} color={c.royal700} /><Text style={{ flex: 1, fontWeight: '600', color: c.navy900 }}>On for this phone</Text></View>
+            <Btn variant="ghost" title="Turn off" onPress={turnOffBio} />
+          </View>
+        ) : <Text style={{ color: c.navy700, lineHeight: 21 }}>To turn it on, log out, then log in with your password and choose “Use fingerprint next time”.</Text>}
+      </Sheet>
+      <Confirm open={askLogout} title="Log out?" confirmLabel="Log out" onCancel={() => setAskLogout(false)} onConfirm={() => { setAskLogout(false); logout() }} />
     </SafeAreaView>
   )
 }
+
+const s2 = StyleSheet.create({
+  round: { width: 42, height: 42, borderRadius: 21, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: c.navy100 },
+  balance: { marginTop: 22, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: 'rgba(255,255,255,0.8)', borderRadius: 16, padding: 16, borderWidth: 1, borderColor: c.navy100 },
+  label: { fontSize: 14, fontWeight: '500', color: c.navy700, marginBottom: 6 },
+  opt: { flex: 1, borderRadius: 16, padding: 12, borderWidth: 1, borderColor: c.navy100, backgroundColor: '#fff' },
+})
 
 export function Tokens({ navigation }) {
   const { profile } = useAuth()
