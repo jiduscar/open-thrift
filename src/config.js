@@ -13,4 +13,4 @@ export const UPLOAD_URL = `${SITE}/api/upload.php`
 export const PLAY_SKUS = { starter: 'tokens_5', value: 'tokens_15', pro: 'tokens_30' }
 // "Web client ID" from Firebase console > Authentication > Sign-in method > Google > Web SDK configuration.
 // Leave empty to hide the Google button until it is set.
-export const GOOGLE_WEB_CLIENT_ID = ''
+export const GOOGLE_WEB_CLIENT_ID = '95060082834-8omvslsc23931pdv8i1vmvoool5t4243.apps.googleusercontent.com'
