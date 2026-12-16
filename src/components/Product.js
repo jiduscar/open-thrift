@@ -1,10 +1,10 @@
-import React from 'react'
+import React, { useState } from 'react'
 import { Image, Pressable, StyleSheet, View } from 'react-native'
 import { Text } from './T'
 import { Heart, MapPin } from 'lucide-react-native'
 import { c, radius } from '../theme'
 import { formatDistance } from '../lib/geo'
-import { imgUri, isAsIs, naira, normCondition } from '../lib/format'
+import { imgUri, isAsIs, thumbUri, naira, normCondition } from '../lib/format'
 import Gradient from './Gradient'
 import { Badge } from './ui'
 
@@ -12,7 +12,7 @@ export function GridCard({ product, fav, onFav, onOpen, width }) {
   return (
     <Pressable onPress={() => onOpen(product)} style={{ width }}>
       <View style={{ width, height: width, borderRadius: radius.md, overflow: 'hidden', backgroundColor: c.navy50 }}>
-        {product.images?.[0] ? <Image source={{ uri: imgUri(product.images[0]) }} style={{ width: '100%', height: '100%' }} resizeMode="cover" /> : null}
+        {product.images?.[0] ? <Photo uri={product.images[0]} w={440} style={{ width: '100%', height: '100%' }} /> : null}
         <Pressable onPress={() => onFav(product)} hitSlop={8} style={s.heart} accessibilityLabel={fav ? 'Remove from favorites' : 'Save to favorites'}>
           <Heart size={18} color={c.royal700} fill={fav ? c.royal700 : 'transparent'} />
         </Pressable>
@@ -26,10 +26,16 @@ export function GridCard({ product, fav, onFav, onOpen, width }) {
   )
 }
 
+/** Shows the small cached copy of a photo and falls back to the original if the small one is unavailable. */
+export function Photo({ uri, w, style, resizeMode = 'cover' }) {
+  const [bad, setBad] = useState(false)
+  return <Image source={{ uri: bad ? imgUri(uri) : thumbUri(uri, w) }} style={style} resizeMode={resizeMode} onError={() => setBad(true)} />
+}
+
 export function Cover({ product, children }) {
   return (
     <View style={{ flex: 1, borderRadius: 32, overflow: 'hidden', backgroundColor: c.navy100 }}>
-      {product.images?.[0] ? <Image source={{ uri: imgUri(product.images[0]) }} style={StyleSheet.absoluteFill} resizeMode="cover" onError={(e) => console.warn('IMGERR', imgUri(product.images[0]), JSON.stringify(e?.nativeEvent))} onLoad={() => console.warn('IMGOK', imgUri(product.images[0]))} /> : <View style={s.nophoto}><Text style={{ color: c.navy300 }}>No photo</Text></View>}
+      {product.images?.[0] ? <Photo uri={product.images[0]} w={720} style={StyleSheet.absoluteFill} /> : <View style={s.nophoto}><Text style={{ color: c.navy300 }}>No photo</Text></View>}
       <View style={s.shade}>
         <Gradient stops={[[0, '#0c1330', 0], [0.55, '#0c1330', 0.35], [1, '#0c1330', 0.85]]} />
         {isAsIs(product.condition) ? <View style={s.asis}><Text style={s.asisTxt}>Sold as is · {normCondition(product.condition)}</Text></View> : null}

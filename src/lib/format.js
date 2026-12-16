@@ -79,4 +79,11 @@ export const DELIVERY = ['Seller pays delivery', 'Buyer pays delivery', 'Pickup 
 
 import { SITE } from '../config'
 /** Photo URLs are normally absolute; relative ones are resolved against the website. */
+/** Small cached copy of one of our own photos (much faster on slow connections). Other URLs pass through unchanged. */
+export const thumbUri = (u, w = 720) => {
+  const full = imgUri(u)
+  if (!full || !full.startsWith(SITE + '/')) return full
+  const path = full.slice(SITE.length).split('?')[0]
+  return /^\/(uploads|sample)\//.test(path) ? `${SITE}/api/thumb.php?u=${encodeURIComponent(path)}&w=${w}` : full
+}
 export const imgUri = (u) => (!u ? null : /^(https?:|file:|content:|data:)/.test(u) ? u : SITE + (u.startsWith('/') ? '' : '/') + u)

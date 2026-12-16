@@ -15,6 +15,7 @@ import { imgUri, isAsIs, naira, normCategory, normCondition, timeAgo, tokenCost,
 import { formatDistance } from '../lib/geo'
 import { SITE } from '../config'
 import { Badge, Btn, Header, Loader } from '../components/ui'
+import { Photo } from '../components/Product'
 import Gradient from '../components/Gradient'
 import { c, radius } from '../theme'
 
@@ -34,7 +35,7 @@ function Gallery({ images = [] }) {
   return (
     <View>
       <Pressable onPress={() => list.length && setZoom(sel)} style={{ width: side, height: side, borderRadius: 24, overflow: 'hidden', backgroundColor: c.navy50 }}>
-        {list[sel] ? <Image source={{ uri: list[sel] }} style={{ width: '100%', height: '100%' }} resizeMode="cover" /> : <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: c.navy300 }}>No photo</Text></View>}
+        {list[sel] ? <Photo uri={images[sel]} w={1080} style={{ width: '100%', height: '100%' }} /> : <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: c.navy300 }}>No photo</Text></View>}
         {list.length ? <View style={s.zoomPill}><Text style={{ color: '#fff', fontSize: 12 }}>Tap to zoom</Text></View> : null}
       </Pressable>
       {list.length > 1 ? (
