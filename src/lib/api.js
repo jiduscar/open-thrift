@@ -29,6 +29,7 @@ export const api = {
   unlockContact: call('unlockContact'),
   verifyPayment: call('verifyPayment'),
   verifyPlayPurchase: call('verifyPlayPurchase'),
+  deleteMyAccount: call('deleteMyAccount'),
   sendSupportMessage: call('sendSupportMessage'),
   replyThread: call('replyThread'),
   reportViolation: call('reportViolation'),

@@ -4,7 +4,7 @@ import { Text } from '../components/T'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { launchImageLibrary } from 'react-native-image-picker'
 import { collection, doc, query, serverTimestamp, setDoc, updateDoc, where } from 'firebase/firestore'
-import { Bell, Camera, ChevronDown, ChevronUp, Coins, Fingerprint, HelpCircle, LogOut, Package, Pencil, Receipt, Shield, ShieldCheck } from 'lucide-react-native'
+import { Bell, Camera, ChevronDown, ChevronUp, Coins, Fingerprint, HelpCircle, LogOut, Package, Pencil, Receipt, Shield, ShieldCheck, Trash2 } from 'lucide-react-native'
 import { auth, db } from '../firebase'
 import { signInWithEmailAndPassword } from 'firebase/auth'
 import { api, errMsg, uploadImages, deleteUploadedImage } from '../lib/api'
@@ -31,6 +31,7 @@ export function Profile({ navigation }) {
   const [edit, setEdit] = useState(false)
   const [bioOpen, setBioOpen] = useState(false)
   const [askLogout, setAskLogout] = useState(false)
+  const [askDelete, setAskDelete] = useState(false)
   const [name, setName] = useState(profile?.name || '')
   const [phone, setPhone] = useState(profile?.phone || '')
   const [asset, setAsset] = useState(null)
@@ -108,7 +109,10 @@ export function Profile({ navigation }) {
           <Row icon={<HelpCircle size={18} color={c.navy700} />} label="Help & support" onPress={() => navigation.navigate('Help')} last={!isAdmin} />
           {isAdmin ? <Row icon={<Shield size={18} color={c.navy700} />} label="Admin dashboard" onPress={() => navigation.navigate('Admin')} last /> : null}
         </Card>
-        <Card style={{ overflow: 'hidden' }}><Row icon={<LogOut size={18} color={c.royal700} />} label="Log out" danger onPress={() => setAskLogout(true)} last /></Card>
+        <Card style={{ overflow: 'hidden' }}>
+          <Row icon={<LogOut size={18} color={c.royal700} />} label="Log out" danger onPress={() => setAskLogout(true)} last={isAdmin} />
+          {!isAdmin ? <Row icon={<Trash2 size={18} color={c.royal700} />} label="Delete account" danger onPress={() => setAskDelete(true)} last /> : null}
+        </Card>
       </ScrollView>
 
       <Sheet open={edit} onClose={() => setEdit(false)} title="Edit profile">
@@ -153,6 +157,7 @@ export function Profile({ navigation }) {
           </View>
         )}
       </Sheet>
+      <Confirm open={askDelete} title="Delete your account permanently?" confirmLabel="Delete" onCancel={() => setAskDelete(false)} onConfirm={async () => { setAskDelete(false); try { await api.deleteMyAccount({}); await clearLogin(); await logout() } catch (e) { toast(errMsg(e), 'error') } }} />
       <Confirm open={askLogout} title="Log out?" confirmLabel="Log out" onCancel={() => setAskLogout(false)} onConfirm={() => { setAskLogout(false); logout() }} />
     </SafeAreaView>
   )
