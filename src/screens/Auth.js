@@ -43,12 +43,20 @@ export function Login({ navigation }) {
   const login = async (e = email, p = password) => {
     setBusy('pw')
     try {
-      await signInWithEmailAndPassword(auth, e.trim(), p)
+      try {
+        await signInWithEmailAndPassword(auth, e.trim(), p)
+      } catch (err) {
+        // Keyboards sometimes add a space after a suggested word; retry once without surrounding spaces.
+        const bad = err?.code === 'auth/invalid-credential' || err?.code === 'auth/wrong-password'
+        if (!bad || p === p.trim()) throw err
+        await signInWithEmailAndPassword(auth, e.trim(), p.trim())
+      }
       if (e === email && (await biometricAvailable()) && !(await hasSavedLogin())) {
         Alert.alert('Use fingerprint next time?', 'Log in faster with your fingerprint, face or screen lock.', [{ text: 'Not now', style: 'cancel' }, { text: 'Turn on', onPress: () => saveLogin(e.trim(), p).catch(() => {}) }])
       }
     } catch (err) {
-      toast(errMsg(err), 'error')
+      const bad = err?.code === 'auth/invalid-credential' || err?.code === 'auth/wrong-password'
+      toast(bad ? 'Wrong email or password. If you signed up with Google on the website, tap Forgot password to set one for the app.' : errMsg(err), 'error')
       setBusy('')
     }
   }
@@ -61,8 +69,8 @@ export function Login({ navigation }) {
   return (
     <Shell title="Welcome back" subtitle="Log in to continue thrifting." nav={navigation}>
       {bio && <Btn title="Log in with fingerprint" icon={<Fingerprint size={20} color="#fff" />} variant="dark" onPress={biometric} loading={busy === 'bio'} style={{ marginBottom: 18 }} />}
-      <Field label="Email" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoComplete="email" placeholder="you@email.com" />
-      <Field label="Password" value={password} onChangeText={setPassword} secureTextEntry autoComplete="password" placeholder="••••••••" />
+      <Field label="Email" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoCorrect={false} autoComplete="email" placeholder="you@email.com" />
+      <Field label="Password" value={password} onChangeText={setPassword} secureTextEntry autoCapitalize="none" autoCorrect={false} spellCheck={false} autoComplete="password" placeholder="••••••••" />
       <Pressable onPress={() => navigation.navigate('Forgot')} style={{ alignSelf: 'flex-end', marginBottom: 16 }}><Text style={s.link}>Forgot password?</Text></Pressable>
       <Btn title="Log in" icon={<LogIn size={18} color="#fff" />} onPress={() => login()} loading={busy === 'pw'} disabled={!email || !password} />
       <Pressable onPress={() => navigation.replace('Register')} style={{ marginTop: 20, alignItems: 'center' }}><Text style={{ color: c.navy500, fontSize: 15 }}>New here? <Text style={s.link}>Create an account</Text></Text></Pressable>
