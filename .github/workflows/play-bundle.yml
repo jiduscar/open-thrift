@@ -19,7 +19,8 @@ jobs:
         run: if [ -n "$B64" ]; then echo "$B64" | base64 -d > android/app/google-services.json; fi
       - name: Decode upload keystore
         env: { B64: "${{ secrets.ANDROID_KEYSTORE_B64 }}" }
-        run: printf %s "$B64" | tr -d '\r\n ' | base64 -d > "$RUNNER_TEMP/upload.keystore"
+        run: |
+          printf %s "$B64" | tr -d '\r\n ' | base64 -d > "$RUNNER_TEMP/upload.keystore"
           [ -s "$RUNNER_TEMP/upload.keystore" ] || { echo "::error::The ANDROID_KEYSTORE_B64 secret is empty or missing. Paste the text from ANDROID_KEYSTORE_B64.txt into it."; exit 1; }
       - name: Check signing key
         env:
