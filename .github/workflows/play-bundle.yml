@@ -20,6 +20,7 @@ jobs:
       - name: Decode upload keystore
         env: { B64: "${{ secrets.ANDROID_KEYSTORE_B64 }}" }
         run: printf %s "$B64" | tr -d '\r\n ' | base64 -d > "$RUNNER_TEMP/upload.keystore"
+          [ -s "$RUNNER_TEMP/upload.keystore" ] || { echo "::error::The ANDROID_KEYSTORE_B64 secret is empty or missing. Paste the text from ANDROID_KEYSTORE_B64.txt into it."; exit 1; }
       - name: Check signing key
         env:
           A: ${{ secrets.ANDROID_KEY_ALIAS }}
@@ -34,6 +35,7 @@ jobs:
           echo "ANDROID_KEY_PASSWORD=$KP" >> "$GITHUB_ENV"
           echo "::add-mask::$SP"; echo "::add-mask::$KP"
           ls -l "$RUNNER_TEMP/upload.keystore"
+          keytool -list -keystore "$RUNNER_TEMP/upload.keystore" -storepass "$SP" >/dev/null 2>&1 || { echo "::error::Keystore password does not match the key file."; exit 1; }
           keytool -list -keystore "$RUNNER_TEMP/upload.keystore" -storepass "$SP" 2>&1 | sed 's/^/keytool: /' | head -8
       - name: Build signed bundle
         working-directory: android
