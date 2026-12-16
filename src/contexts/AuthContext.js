@@ -22,9 +22,17 @@ export function AuthProvider({ children }) {
     }
     let adminRefreshed = false
     let onboarding = false
+    let creating = false
     const unsub = onSnapshot(
       doc(db, 'users', user.uid),
       (snap) => {
+        // First Google sign-in: create the same profile an email sign-up gets (the phone number is asked for when they first sell).
+        if (!snap.exists() && !creating && !snap.metadata.hasPendingWrites && user.providerData.some((p) => p.providerId === 'google.com')) {
+          creating = true
+          setDoc(doc(db, 'users', user.uid), { name: (user.displayName || (user.email || 'user').split('@')[0]).slice(0, 100), email: user.email, phone: '', tokens: 0, role: 'user', disabled: false, createdAt: serverTimestamp() })
+            .then(() => toast('Welcome to Open Thrift!', 'success'))
+            .catch((err) => toast(errMsg(err), 'error'))
+        }
         const data = snap.exists() ? { id: snap.id, ...snap.data() } : { id: user.uid, tokens: 0, pending: true }
         if (snap.exists() && (!data.onboarded || (user.emailVerified && !data.verifiedChecked)) && !onboarding && !snap.metadata.hasPendingWrites) {
           onboarding = true

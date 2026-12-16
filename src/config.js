@@ -11,3 +11,6 @@ export const API_URL = `${SITE}/api/fn.php`
 export const UPLOAD_URL = `${SITE}/api/upload.php`
 // Google Play product ids for token packs (create these in Play Console > Monetize > In-app products).
 export const PLAY_SKUS = { starter: 'tokens_5', value: 'tokens_15', pro: 'tokens_30' }
+// "Web client ID" from Firebase console > Authentication > Sign-in method > Google > Web SDK configuration.
+// Leave empty to hide the Google button until it is set.
+export const GOOGLE_WEB_CLIENT_ID = ''

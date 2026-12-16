@@ -12,3 +12,5 @@
 -keep class com.reactnativeiap.** { *; }
 -keep class io.invertase.firebase.** { *; }
 -keep class com.oblador.keychain.** { *; }
+-keep class com.reactnativegooglesignin.** { *; }
+-keep class com.google.android.gms.auth.api.signin.** { *; }
