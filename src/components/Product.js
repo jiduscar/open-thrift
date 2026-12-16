@@ -29,7 +29,7 @@ export function GridCard({ product, fav, onFav, onOpen, width }) {
 export function Cover({ product, children }) {
   return (
     <View style={{ flex: 1, borderRadius: 32, overflow: 'hidden', backgroundColor: c.navy100 }}>
-      {product.images?.[0] ? <Image source={{ uri: imgUri(product.images[0]) }} style={StyleSheet.absoluteFill} resizeMode="cover" /> : <View style={s.nophoto}><Text style={{ color: c.navy300 }}>No photo</Text></View>}
+      {product.images?.[0] ? <Image source={{ uri: imgUri(product.images[0]) }} style={StyleSheet.absoluteFill} resizeMode="cover" onError={(e) => console.warn('IMGERR', imgUri(product.images[0]), JSON.stringify(e?.nativeEvent))} onLoad={() => console.warn('IMGOK', imgUri(product.images[0]))} /> : <View style={s.nophoto}><Text style={{ color: c.navy300 }}>No photo</Text></View>}
       <View style={s.shade}>
         <Gradient stops={[[0, '#0c1330', 0], [0.55, '#0c1330', 0.35], [1, '#0c1330', 0.85]]} />
         {isAsIs(product.condition) ? <View style={s.asis}><Text style={s.asisTxt}>Sold as is · {normCondition(product.condition)}</Text></View> : null}
