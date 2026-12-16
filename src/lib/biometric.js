@@ -16,6 +16,10 @@ export async function saveLogin(email, password) {
   })
 }
 
+/** Marker stored instead of a password for accounts that sign in with Google. */
+export const GOOGLE_LOGIN = '__google__'
+export const saveGoogleLogin = (email) => saveLogin(email, GOOGLE_LOGIN)
+
 export async function hasSavedLogin() {
   try { return !!(await Keychain.hasGenericPassword({ service: SERVICE })) } catch { return false }
 }

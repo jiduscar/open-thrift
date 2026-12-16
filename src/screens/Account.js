@@ -5,10 +5,11 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { launchImageLibrary } from 'react-native-image-picker'
 import { collection, doc, query, serverTimestamp, setDoc, updateDoc, where } from 'firebase/firestore'
 import { Bell, Camera, ChevronDown, ChevronUp, Coins, Fingerprint, HelpCircle, LogOut, Package, Pencil, Receipt, Shield, ShieldCheck } from 'lucide-react-native'
-import { db } from '../firebase'
+import { auth, db } from '../firebase'
+import { signInWithEmailAndPassword } from 'firebase/auth'
 import { api, errMsg, uploadImages, deleteUploadedImage } from '../lib/api'
 import { blockPhone } from '../lib/guard'
-import { biometricAvailable, clearLogin, hasSavedLogin } from '../lib/biometric'
+import { biometricAvailable, clearLogin, hasSavedLogin, saveGoogleLogin, saveLogin } from '../lib/biometric'
 import { dayMonth, imgUri, naira, tokensExpiry, tokensLeft } from '../lib/format'
 import Gradient from '../components/Gradient'
 import { PLAY_SKUS } from '../config'
@@ -60,6 +61,19 @@ export function Profile({ navigation }) {
       if (url && isPublic) await setDoc(doc(db, 'publicProfiles', user.uid), { photoURL: url, updatedAt: serverTimestamp() })
       setEdit(false); toast('Profile updated.', 'success')
     } catch (e) { toast(errMsg(e), 'error') } finally { setBusy(false) }
+  }
+  const [bioPw, setBioPw] = useState('')
+  const isGoogle = !!user?.providerData?.some((p) => p.providerId === 'google.com') && !user?.providerData?.some((p) => p.providerId === 'password')
+  const turnOnBio = async () => {
+    setBusy(true)
+    try {
+      if (isGoogle) await saveGoogleLogin(user.email)
+      else {
+        await signInWithEmailAndPassword(auth, user.email, bioPw)
+        await saveLogin(user.email, bioPw)
+      }
+      setBioPw(''); await refreshBio(); toast('Biometric login is on.', 'success')
+    } catch (e) { toast(isGoogle ? 'Could not turn on biometric login.' : 'That password is not right.', 'error') } finally { setBusy(false) }
   }
   const turnOffBio = async () => { await clearLogin(); await refreshBio(); toast('Biometric login turned off.', 'success') }
 
@@ -132,7 +146,12 @@ export function Profile({ navigation }) {
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: c.navy50, borderRadius: 16, padding: 12 }}><Fingerprint size={22} color={c.royal700} /><Text style={{ flex: 1, fontWeight: '600', color: c.navy900 }}>On for this phone</Text></View>
             <Btn variant="ghost" title="Turn off" onPress={turnOffBio} />
           </View>
-        ) : <Text style={{ color: c.navy700, lineHeight: 21 }}>To turn it on, log out, then log in with your password and choose “Use fingerprint next time”.</Text>}
+        ) : (
+          <View style={{ gap: 10 }}>
+            {isGoogle ? <Text style={{ color: c.navy700, lineHeight: 21 }}>Next time, tap “Log in with fingerprint” and you will be signed in with your Google account.</Text> : <Field label="Confirm your password" value={bioPw} onChangeText={setBioPw} secureTextEntry autoCapitalize="none" autoCorrect={false} placeholder="Your password" />}
+            <Btn title="Turn on" onPress={turnOnBio} loading={busy} disabled={!isGoogle && !bioPw} />
+          </View>
+        )}
       </Sheet>
       <Confirm open={askLogout} title="Log out?" confirmLabel="Log out" onCancel={() => setAskLogout(false)} onConfirm={() => { setAskLogout(false); logout() }} />
     </SafeAreaView>

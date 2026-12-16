@@ -17,6 +17,17 @@ export async function linkPendingGoogle(user) {
   return true
 }
 
+/** Signs in again without the account picker (used after a fingerprint check). Falls back to the picker if Google has no saved session. */
+export async function signInWithGoogleQuietly() {
+  if (!configured) { GoogleSignin.configure({ webClientId: GOOGLE_WEB_CLIENT_ID, offlineAccess: false }); configured = true }
+  try {
+    const res = await GoogleSignin.signInSilently()
+    const idToken = res?.type === 'success' ? res.data?.idToken : null
+    if (idToken) { await signInWithCredential(auth, GoogleAuthProvider.credential(idToken)); return 'ok' }
+  } catch {}
+  return signInWithGoogle()
+}
+
 /** Opens the Google account picker and signs in to Firebase. Returns 'ok', 'cancelled' or 'exists'. Throws other errors. */
 export async function signInWithGoogle() {
   if (!configured) {

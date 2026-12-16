@@ -9,11 +9,11 @@ import { Fingerprint, LogIn, UserPlus, X } from 'lucide-react-native'
 import { auth, db } from '../firebase'
 import { errMsg } from '../lib/api'
 import { blockPhone } from '../lib/guard'
-import { biometricAvailable, hasSavedLogin, readLogin, saveLogin } from '../lib/biometric'
+import { GOOGLE_LOGIN, biometricAvailable, hasSavedLogin, readLogin, saveGoogleLogin, saveLogin } from '../lib/biometric'
 import { useToast } from '../contexts/ToastContext'
 import { Btn, Field } from '../components/ui'
 import Logo from '../components/Logo'
-import { googleEnabled, linkPendingGoogle, signInWithGoogle } from '../lib/google'
+import { googleEnabled, linkPendingGoogle, signInWithGoogle, signInWithGoogleQuietly } from '../lib/google'
 import { c } from '../theme'
 
 function Shell({ title, subtitle, children, nav }) {
@@ -55,6 +55,10 @@ function GoogleBlock() {
     try {
       const r = await signInWithGoogle()
       if (r === 'exists') toast('This email already has an account. Log in with your password once to connect Google.', 'error')
+      if (r === 'ok' && auth.currentUser?.email && (await biometricAvailable()) && !(await hasSavedLogin())) {
+        const em = auth.currentUser.email
+        Alert.alert('Use fingerprint next time?', 'Log in faster with your fingerprint, face or screen lock.', [{ text: 'Not now', style: 'cancel' }, { text: 'Turn on', onPress: () => saveGoogleLogin(em).catch(() => {}) }])
+      }
     } catch (e) {
       toast(e?.code === 'auth/network-request-failed' ? 'No internet connection.' : 'Google sign-in failed. Please try again.', 'error')
     }
@@ -108,6 +112,11 @@ export function Login({ navigation }) {
     setBusy('bio')
     const saved = await readLogin()
     if (!saved) { setBusy(''); return }
+    if (saved.password === GOOGLE_LOGIN) {
+      try { await signInWithGoogleQuietly() } catch { toast('Google sign-in failed. Please try again.', 'error') }
+      setBusy('')
+      return
+    }
     await login(saved.email, saved.password)
   }
   return (
