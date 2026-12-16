@@ -1,0 +1,63 @@
+name: Build emulator APK (x86_64)
+
+# Manual only: a PC-emulator build (x86_64 + arm64), published under the 'emulator' release tag.
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: android-emulator-build
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Install JS dependencies
+        run: npm ci --legacy-peer-deps
+
+      - name: Add Firebase config (push notifications)
+        env:
+          GOOGLE_SERVICES_JSON_B64: ${{ secrets.GOOGLE_SERVICES_JSON_B64 }}
+        run: |
+          if [ -n "$GOOGLE_SERVICES_JSON_B64" ]; then
+            echo "$GOOGLE_SERVICES_JSON_B64" | base64 -d > android/app/google-services.json
+            echo "google-services.json added"
+          else
+            echo "No GOOGLE_SERVICES_JSON_B64 secret: building without push notifications"
+          fi
+
+      - name: Build release APK
+        working-directory: android
+        env:
+          VERSION_CODE: ${{ github.run_number }}
+        run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=x86_64,arm64-v8a
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: open-thrift-emulator-apk
+          path: android/app/build/outputs/apk/release/app-release.apk
+
+      - name: Publish APK as a GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp android/app/build/outputs/apk/release/app-release.apk Open-Thrift-emulator.apk
+          gh release delete emulator --yes --cleanup-tag || true
+          gh release create emulator Open-Thrift-emulator.apk --title "Open Thrift (emulator build)" --notes "x86_64 + arm64 build for the Android emulator on a PC." --target "$GITHUB_SHA"
