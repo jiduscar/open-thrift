@@ -30,6 +30,7 @@ export const api = {
   verifyPayment: call('verifyPayment'),
   verifyPlayPurchase: call('verifyPlayPurchase'),
   deleteMyAccount: call('deleteMyAccount'),
+  getReferral: call('getReferral'),
   sendSupportMessage: call('sendSupportMessage'),
   replyThread: call('replyThread'),
   reportViolation: call('reportViolation'),

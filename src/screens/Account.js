@@ -1,10 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react'
-import { FlatList, Image, Linking, useWindowDimensions, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native'
+import { FlatList, Image, Linking, useWindowDimensions, Platform, Pressable, Share, ScrollView, StyleSheet, View } from 'react-native'
 import { Text } from '../components/T'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { launchImageLibrary } from 'react-native-image-picker'
 import { collection, doc, query, serverTimestamp, setDoc, updateDoc, where } from 'firebase/firestore'
-import { Bell, Camera, ChevronDown, ChevronUp, Coins, Fingerprint, HelpCircle, LogOut, Package, Pencil, Receipt, Shield, ShieldCheck, Trash2 } from 'lucide-react-native'
+import { Bell, Camera, ChevronDown, ChevronUp, Coins, Fingerprint, HelpCircle, LogOut, Package, Pencil, Receipt, Shield, ShieldCheck, Trash2, Gift } from 'lucide-react-native'
 import { auth, db } from '../firebase'
 import { signInWithEmailAndPassword } from 'firebase/auth'
 import { api, errMsg, uploadImages, deleteUploadedImage } from '../lib/api'
@@ -76,6 +76,13 @@ export function Profile({ navigation }) {
       setBioPw(''); await refreshBio(); toast('Biometric login is on.', 'success')
     } catch (e) { toast(isGoogle ? 'Could not turn on biometric login.' : 'That password is not right.', 'error') } finally { setBusy(false) }
   }
+  const invite = async () => {
+    try {
+      const r = await api.getReferral({})
+      const link = `https://openthriftapp.com/?ref=${r.code}`
+      await Share.share({ message: `Join me on Open Thrift: buy and sell pre-loved items in Lagos and across Nigeria. Sign up with my link and get free tokens: ${link}` })
+    } catch (e) { if (e?.message) toast(errMsg(e), 'error') }
+  }
   const turnOffBio = async () => { await clearLogin(); await refreshBio(); toast('Biometric login turned off.', 'success') }
 
   return (
@@ -105,6 +112,7 @@ export function Profile({ navigation }) {
         <Card style={{ overflow: 'hidden' }}>
           <Row icon={<Package size={18} color={c.navy700} />} label="My items" onPress={() => navigation.navigate('MyItems')} />
           <Row icon={<Bell size={18} color={c.navy700} />} label="Notifications" onPress={() => navigation.navigate('Inbox')} />
+          <Row icon={<Gift size={18} color={c.navy700} />} label="Invite friends" onPress={invite} />
           <Row icon={<Fingerprint size={18} color={c.navy700} />} label="Biometric login" onPress={() => setBioOpen(true)} />
           <Row icon={<HelpCircle size={18} color={c.navy700} />} label="Help & support" onPress={() => navigation.navigate('Help')} last={!isAdmin} />
           {isAdmin ? <Row icon={<Shield size={18} color={c.navy700} />} label="Admin dashboard" onPress={() => navigation.navigate('Admin')} last /> : null}
