@@ -13,6 +13,7 @@ import { useFavorites } from '../hooks/useFavorites'
 import { useLiveQuery } from '../hooks/useLive'
 import { CONDITIONS, normCategory, normCondition } from '../lib/format'
 import { distanceKm, getPosition } from '../lib/geo'
+import { prefetchDeck } from '../lib/prefetch'
 import { Chip, Empty, Loader, Sheet } from '../components/ui'
 import { Cover, GridCard } from '../components/Product'
 import { c, shadow } from '../theme'
@@ -92,6 +93,7 @@ export default function Explore() {
 
   const matches = useCallback((p) => (!cat || normCategory(p.category) === cat) && (!cond || normCondition(p.condition) === cond), [cat, cond])
   const deck = useMemo(() => products.filter((p) => p.sellerId !== uid && !passedIds.has(p.id) && !favIds.has(p.id) && matches(p)), [products, uid, passedIds, favIds, matches])
+  useEffect(() => { prefetchDeck(deck) }, [deck])
   const grid = useMemo(() => {
     const words = q.toLowerCase().split(/\s+/).filter(Boolean)
     return products.filter((p) => matches(p) && (!words.length || words.every((w) => `${p.title} ${p.description || ''} ${p.category || ''} ${p.lga} ${p.state}`.toLowerCase().includes(w))))
