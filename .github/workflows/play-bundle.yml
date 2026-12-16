@@ -19,15 +19,27 @@ jobs:
         run: if [ -n "$B64" ]; then echo "$B64" | base64 -d > android/app/google-services.json; fi
       - name: Decode upload keystore
         env: { B64: "${{ secrets.ANDROID_KEYSTORE_B64 }}" }
-        run: echo "$B64" | base64 -d > "$RUNNER_TEMP/upload.keystore"
+        run: printf %s "$B64" | tr -d '\r\n ' | base64 -d > "$RUNNER_TEMP/upload.keystore"
+      - name: Check signing key
+        env:
+          A: ${{ secrets.ANDROID_KEY_ALIAS }}
+          SP: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KP: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          # Secrets pasted from Windows often carry a stray line break; strip it.
+          A=$(printf %s "${A:-upload}" | tr -d '\r\n'); SP=$(printf %s "$SP" | tr -d '\r\n'); KP=$(printf %s "${KP:-$SP}" | tr -d '\r\n')
+          [ -n "$A" ] || A=upload
+          echo "ANDROID_KEY_ALIAS=$A" >> "$GITHUB_ENV"
+          echo "ANDROID_KEYSTORE_PASSWORD=$SP" >> "$GITHUB_ENV"
+          echo "ANDROID_KEY_PASSWORD=$KP" >> "$GITHUB_ENV"
+          echo "::add-mask::$SP"; echo "::add-mask::$KP"
+          ls -l "$RUNNER_TEMP/upload.keystore"
+          keytool -list -keystore "$RUNNER_TEMP/upload.keystore" -storepass "$SP" 2>&1 | sed 's/^/keytool: /' | head -8
       - name: Build signed bundle
         working-directory: android
         env:
           VERSION_CODE: ${{ github.run_number }}
           ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/upload.keystore
-          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: ./gradlew bundleRelease --no-daemon
       - uses: actions/upload-artifact@v4
         with:
